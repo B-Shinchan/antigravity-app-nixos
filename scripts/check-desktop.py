@@ -8,18 +8,18 @@ import sys
 from pathlib import Path
 
 root = Path(sys.argv[1]).resolve()
-application_name = "Antigravity Hub"
-launcher = root / "bin/antigravity-hub"
-expected_entries = {"antigravity-hub.desktop"}
+application_name = "Antigravity App"
+launcher = root / "bin/antigravity-app"
+expected_entries = {"antigravity-app.desktop"}
 found_entries = {p.name for p in (root / "share/applications").glob("*.desktop")}
 assert found_entries == expected_entries, f"Expected {expected_entries}, found {found_entries}"
-entry = root / "share/applications/antigravity-hub.desktop"
+entry = root / "share/applications/antigravity-app.desktop"
 subprocess.run(["desktop-file-validate", str(entry)], check=True)
 config = configparser.ConfigParser(interpolation=None, strict=True)
 config.optionxform = str
 config.read(entry)
 main = config["Desktop Entry"]
-assert main["StartupWMClass"] in ("antigravity", "Antigravity")
+assert main["StartupWMClass"] == "antigravity-app"
 assert main["Name"] == application_name
 assert main["Type"] == "Application"
 assert "Development;" in main["Categories"]

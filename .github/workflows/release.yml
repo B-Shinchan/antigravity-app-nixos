@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Git tag for the release (e.g. v2.28.2)'
+        description: 'Git tag for the release (e.g. v2.42.0)'
         required: true
 
 permissions:

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Update the pinned release from the official Google Antigravity download page.
 
-The Antigravity Hub binary is distributed from Google Cloud Storage. Google
+The Antigravity App binary is distributed from Google Cloud Storage. Google
 embeds versioned download URLs directly in the official download page at
 https://antigravity.google/download — the canonical source that users are
 directed to. This script scrapes those URLs, extracts the version and build ID,
@@ -38,13 +38,14 @@ DOWNLOAD_PAGE = "https://antigravity.google/download"
 
 # The download page embeds GCS URLs of the form:
 #   https://storage.googleapis.com/antigravity-public/antigravity-hub/
-#       <version>-<build_id>/<platform>/Antigravity.<ext>
-# This pattern captures (version, build_id, platform_slug, extension).
+#       <version>-<build_id>/<platform>/Antigravity*.<ext>
+# (or /antigravity-app/ if Google updates the GCS bucket path in the future).
+# This pattern captures (full_url, version, build_id, platform_slug).
 _URL_PATTERN = re.compile(
-    r"https://storage\.googleapis\.com/antigravity-public/antigravity-hub/"
+    r"(https://storage\.googleapis\.com/antigravity-public/antigravity-(?:hub|app)/"
     r"([0-9]+\.[0-9]+\.[0-9]+)-([0-9]+)"
     r"/(linux-x64|linux-arm|darwin-x64|darwin-arm|windows-x64|windows-arm)"
-    r"/Antigravity\.(tar\.gz|dmg|exe)"
+    r"/Antigravity(?:-[A-Za-z0-9_.-]+)?\.(?:tar\.gz|dmg|exe))"
 )
 
 # NixOS platform → (download platform slug, expected extension)
@@ -58,9 +59,13 @@ PLATFORMS = {
 _VERSION_RE = re.compile(r'^\s*version = "([^"]+)";$', re.MULTILINE)
 _HASH_RE = re.compile(r'^\s*hash = "(sha256-[^"]+)";$', re.MULTILINE)
 _URL_RE = re.compile(
-    r'^\s*url = "https://storage\.googleapis\.com/antigravity-public/antigravity-hub/'
-    r'[^"]+";$',
+    r'^(\s*url = ")https://storage\.googleapis\.com/antigravity-public/antigravity-(?:hub|app)/'
+    r'[^"]+(";)$',
     re.MULTILINE,
+)
+_VALID_LINUX_URL_RE = re.compile(
+    r"^https://storage\.googleapis\.com/antigravity-public/antigravity-(?:hub|app)/"
+    r"[0-9]+\.[0-9]+\.[0-9]+-[0-9]+/linux-x64/Antigravity(?:-[A-Za-z0-9_.-]+)?\.tar\.gz$"
 )
 
 
@@ -70,7 +75,7 @@ _URL_RE = re.compile(
 
 
 def _fetch(url: str, *, timeout: int = 60, max_retries: int = 4) -> bytes:
-    req = urllib.request.Request(url, headers={"User-Agent": "NixOS-antigravity-hub-updater/1.0"})
+    req = urllib.request.Request(url, headers={"User-Agent": "NixOS-antigravity-app-updater/1.0"})
     last_exc: Exception = RuntimeError("unreachable")
     for attempt in range(max_retries):
         try:
@@ -85,7 +90,7 @@ def _fetch(url: str, *, timeout: int = 60, max_retries: int = 4) -> bytes:
 
 def _compute_sri(url: str, *, max_retries: int = 4) -> str:
     """Stream-download *url* and return a sha256 SRI hash string."""
-    req = urllib.request.Request(url, headers={"User-Agent": "NixOS-antigravity-hub-updater/1.0"})
+    req = urllib.request.Request(url, headers={"User-Agent": "NixOS-antigravity-app-updater/1.0"})
     last_exc: Exception = RuntimeError("unreachable")
     for attempt in range(max_retries):
         try:
@@ -118,13 +123,13 @@ def parse_release(html: str) -> tuple[str, str, dict[str, str]]:
     matches = _URL_PATTERN.findall(html)
     if not matches:
         raise ValueError(
-            "No Antigravity Hub GCS download URLs found on the official download "
+            "No Antigravity App GCS download URLs found on the official download "
             f"page ({DOWNLOAD_PAGE}). The page layout may have changed."
         )
 
     # All platform entries should agree on version and build.
-    versions = {m[0] for m in matches}
-    builds = {m[1] for m in matches}
+    versions = {m[1] for m in matches}
+    builds = {m[2] for m in matches}
     if len(versions) != 1:
         raise ValueError(
             f"Conflicting versions on download page: {sorted(versions)!r}. Manual review required."
@@ -143,11 +148,7 @@ def parse_release(html: str) -> tuple[str, str, dict[str, str]]:
         raise ValueError(f"Invalid build ID from download page: {build!r}")
 
     platform_urls: dict[str, str] = {}
-    for ver, bld, platform_slug, ext in matches:
-        full_url = (
-            f"https://storage.googleapis.com/antigravity-public/antigravity-hub/"
-            f"{ver}-{bld}/{platform_slug}/Antigravity.{ext}"
-        )
+    for full_url, _ver, _bld, platform_slug in matches:
         platform_urls[platform_slug] = full_url
 
     return version, build, platform_urls
@@ -195,21 +196,19 @@ def update_content(
         raise ValueError(f"Invalid version: {new_version!r}")
     if not re.fullmatch(r"[0-9]+", new_build):
         raise ValueError(f"Invalid build ID: {new_build!r}")
+    if not _VALID_LINUX_URL_RE.fullmatch(new_url) or f"/{new_version}-{new_build}/" not in new_url:
+        raise ValueError(f"Invalid or mismatched upstream URL: {new_url!r}")
 
     # Replace version
     content = re.sub(r'(\s*version = ")[^"]+(";)', rf"\g<1>{new_version}\g<2>", content)
 
-    # Replace the GCS URL (version + build ID in path)
+    # Replace the GCS URL
     if not _URL_RE.search(content):
         raise ValueError(
             "Could not find the expected GCS URL line in package.nix. "
             "The file layout may have changed."
         )
-    content = re.sub(
-        r'(\s*url = "https://storage\.googleapis\.com/antigravity-public/antigravity-hub/)[^"]+(";)',
-        rf"\g<1>{new_version}-{new_build}/linux-x64/Antigravity.tar.gz\g<2>",
-        content,
-    )
+    content = _URL_RE.sub(lambda m: f"{m.group(1)}{new_url}{m.group(2)}", content)
 
     # Replace the hash
     content = re.sub(r'(\s*hash = ")[^"]+(";)', rf"\g<1>{new_hash}\g<2>", content)

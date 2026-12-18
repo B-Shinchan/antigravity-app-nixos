@@ -9,7 +9,7 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-PROGRAM = "antigravity-hub"
+PROGRAM = "antigravity-app"
 
 
 def stop(process):

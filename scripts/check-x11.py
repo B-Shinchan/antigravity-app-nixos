@@ -10,8 +10,8 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-PROGRAM = "antigravity-hub"
-WINDOW_CLASS = "Antigravity"
+PROGRAM = "antigravity-app"
+WINDOW_CLASS = "antigravity-app"
 
 
 def main():

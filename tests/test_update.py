@@ -21,6 +21,18 @@ SAMPLE_HTML = """
 <a href="https://storage.googleapis.com/antigravity-public/antigravity-hub/2.28.1-6709500728705024/linux-arm/Antigravity.tar.gz">Linux ARM</a>
 <a href="https://storage.googleapis.com/antigravity-public/antigravity-hub/2.28.1-6709500728705024/darwin-x64/Antigravity.dmg">macOS x64</a>
 <a href="https://storage.googleapis.com/antigravity-public/antigravity-hub/2.28.1-6709500728705024/darwin-arm/Antigravity.dmg">macOS ARM</a>
+<a href="https://storage.googleapis.com/antigravity-public/antigravity-hub/2.28.1-6709500728705024/windows-x64/Antigravity-x64.exe">Windows x64</a>
+<a href="https://storage.googleapis.com/antigravity-public/antigravity-hub/2.28.1-6709500728705024/windows-arm/Antigravity-arm64.exe">Windows ARM</a>
+</body>
+</html>
+"""
+
+APP_BUCKET_HTML = """
+<!DOCTYPE html>
+<html>
+<body>
+<a href="https://storage.googleapis.com/antigravity-public/antigravity-app/2.43.0-7000000000000000/linux-x64/Antigravity.tar.gz">Linux x64</a>
+<a href="https://storage.googleapis.com/antigravity-public/antigravity-app/2.43.0-7000000000000000/linux-arm/Antigravity.tar.gz">Linux ARM</a>
 </body>
 </html>
 """
@@ -49,15 +61,25 @@ in {}
 """
 
 
-class TestAntigravityHubUpdater(unittest.TestCase):
+class TestAntigravityAppUpdater(unittest.TestCase):
     def test_parse_release_success(self):
         ver, build, urls = u.parse_release(SAMPLE_HTML)
         self.assertEqual(ver, "2.28.1")
         self.assertEqual(build, "6709500728705024")
         self.assertIn("linux-x64", urls)
+        self.assertIn("windows-x64", urls)
         self.assertEqual(
             urls["linux-x64"],
             "https://storage.googleapis.com/antigravity-public/antigravity-hub/2.28.1-6709500728705024/linux-x64/Antigravity.tar.gz",
+        )
+
+    def test_parse_release_app_bucket_success(self):
+        ver, build, urls = u.parse_release(APP_BUCKET_HTML)
+        self.assertEqual(ver, "2.43.0")
+        self.assertEqual(build, "7000000000000000")
+        self.assertEqual(
+            urls["linux-x64"],
+            "https://storage.googleapis.com/antigravity-public/antigravity-app/2.43.0-7000000000000000/linux-x64/Antigravity.tar.gz",
         )
 
     def test_parse_release_no_urls(self):
@@ -89,6 +111,21 @@ class TestAntigravityHubUpdater(unittest.TestCase):
         self.assertIn('version = "2.29.0";', updated)
         self.assertIn(f'url = "{new_url}";', updated)
         self.assertIn(f'hash = "{new_hash}";', updated)
+
+        app_url = "https://storage.googleapis.com/antigravity-public/antigravity-app/2.43.0-7000000000000000/linux-x64/Antigravity.tar.gz"
+        updated_app = u.update_content(updated, "2.43.0", "7000000000000000", new_hash, app_url)
+        self.assertIn(f'url = "{app_url}";', updated_app)
+
+    def test_reject_untrusted_url_in_update_content(self):
+        new_hash = "sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+        with self.assertRaises(ValueError):
+            u.update_content(
+                DUMMY_PKG,
+                "2.29.0",
+                "6800000000000000",
+                new_hash,
+                "https://evil.example.com/Antigravity.tar.gz",
+            )
 
     def test_refuse_downgrade(self):
         with tempfile.TemporaryDirectory() as tmpdir:

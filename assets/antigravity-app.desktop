@@ -1,0 +1,11 @@
+[Desktop Entry]
+Name=Antigravity App
+Comment=Google Antigravity App — dedicated platform to orchestrate autonomous AI agents
+Exec=antigravity-app %U
+Icon=antigravity-app
+Type=Application
+StartupNotify=true
+StartupWMClass=antigravity-app
+Categories=Development;
+MimeType=x-scheme-handler/antigravity-app;x-scheme-handler/antigravity;
+Keywords=ai;coding;agent;google;antigravity;antigravity-app;

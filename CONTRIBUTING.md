@@ -1,4 +1,4 @@
-# Contributing to Google Antigravity Hub NixOS Packaging
+# Contributing to Google Antigravity App NixOS Packaging
 
 Thank you for your interest in improving this package! We welcome bug reports, packaging enhancements, and documentation fixes.
 
@@ -37,7 +37,7 @@ nix fmt -- --check *.nix
 ## Submitting Pull Requests
 
 1. **Focus on single concerns**: Keep PRs focused on one bug fix or feature.
-2. **Do not manually edit version/hashes**: The GitHub Actions workflow updates upstream hashes automatically every 24 hours. If an urgent bump is needed, run `python3 scripts/update.py` and commit the resulting `package.nix` change.
+2. **Do not manually edit version/hashes**: The GitHub Actions workflow updates upstream hashes automatically every Sunday at 09:37 IST. If an urgent bump is needed, run `python3 scripts/update.py` and commit the resulting `package.nix` change.
 3. **Preserve compatibility**: Do not break standard Freedesktop desktop entries, Wayland Ozone flags, or FHS bubblewrap sandbox requirements.
 
 ---
@@ -45,5 +45,6 @@ nix fmt -- --check *.nix
 ## Upstream References
 
 - Google Antigravity Official Site: <https://antigravity.google>
+- Antigravity App Product Page: <https://antigravity.google/product/antigravity-2/>
 - Download Page: <https://antigravity.google/download>
 - Nixpkgs Manual & Guidelines: <https://nixos.org/manual/nixpkgs/unstable/>

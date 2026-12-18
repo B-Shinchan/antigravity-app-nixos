@@ -1,5 +1,5 @@
 blank_issues_enabled: false
 contact_links:
   - name: Security Vulnerability Reporting
-    url: https://github.com/B-Shinchan/antigravity-hub-nixos/security/policy
+    url: https://github.com/B-Shinchan/antigravity-app-nixos/security/policy
     about: Please report security vulnerabilities according to our SECURITY.md policy.

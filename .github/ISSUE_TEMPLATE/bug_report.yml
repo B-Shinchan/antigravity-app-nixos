@@ -1,5 +1,5 @@
 name: Bug Report
-description: Report a packaging, installation, or runtime issue with Google Antigravity Hub on NixOS
+description: Report a packaging, installation, or runtime issue with Google Antigravity App on NixOS
 labels: ["bug"]
 body:
   - type: markdown
@@ -10,8 +10,8 @@ body:
     id: version
     attributes:
       label: Package Version
-      description: What version of Antigravity Hub are you running? (e.g., 2.28.1 or git commit hash)
-      placeholder: "2.28.1"
+      description: What version of Antigravity App are you running? (e.g., 2.42.0 or git commit hash)
+      placeholder: "2.42.0"
     validations:
       required: true
   - type: input
@@ -42,7 +42,9 @@ body:
       label: Installation Method
       description: How did you install or run the application?
       options:
+        - "NixOS Module (programs.antigravity-app.enable)"
         - "NixOS Flake (environment.systemPackages)"
+        - "Home Manager Module (programs.antigravity-app.enable)"
         - "Home Manager (home.packages)"
         - "Nixpkgs Overlay"
         - "Imperative (nix profile install)"
@@ -57,7 +59,7 @@ body:
       placeholder: |
         1. Add flake input ...
         2. Rebuild with ...
-        3. Launch `antigravity-hub`
+        3. Launch `antigravity-app`
         4. See error ...
     validations:
       required: true
